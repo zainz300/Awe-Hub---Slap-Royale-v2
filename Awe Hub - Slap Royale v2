@@ -171,7 +171,7 @@ local function setLowestQuality()
 		if oldSavedQualityLevel == nil then
 			oldSavedQualityLevel = userGameSettings.SavedQualityLevel
 		end
-		userGameSettings.SavedQualityLevel = Enum.SavedSavedQualitySetting ~= nil and Enum.SavedQualitySetting.QualityLevel1 or userGameSettings.SavedQualityLevel
+		userGameSettings.SavedQualityLevel = Enum.SavedSavedQualitySetting ~= nil and Enum.SavedSavedQualitySetting.QualityLevel1 or userGameSettings.SavedQualityLevel
 	end)
 end
 
@@ -257,9 +257,7 @@ local ConfigData = {
 	GloveESP = false,
 	AutoPickup = false,
 	SelectedAutoCollectItem = "Apple",
-	SlowGetItems = false,
 	AutoUseItems = false,
-	AutoBombBus = true,
 	KillPlayer = false,
 	HideUsername = false,
 	ZoneCenterPush = false,
@@ -268,8 +266,6 @@ local ConfigData = {
 	AutoWin = false,
 	Fly = false,
 	AntiLag = false,
-	GetItems = true,
-	GetItemsSpeed = "Slow",
 	SpectatorDetector = false,
 }
 
@@ -297,9 +293,8 @@ local function LoadConfig()
 			end
 		end
 	end
-	ConfigData.GetItems = true
-	ConfigData.AutoBombBus = true
 end
+
 LoadConfig()
 _G.SpeedValue = ConfigData.SpeedValue
 
@@ -312,14 +307,14 @@ local function PumpkinSafeTP(targetPart)
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	if not hrp or not targetPart then return end
 	local targetPos = targetPart.Position
-	
+
 	local sideDirs = {
 		Vector3.new(3, 0, 0),
 		Vector3.new(-3, 0, 0),
 		Vector3.new(0, 0, 3),
 		Vector3.new(0, 0, -3)
 	}
-	
+
 	local chosenSide = nil
 	for _, dir in ipairs(sideDirs) do
 		local ray = workspace:Raycast(targetPos, dir, RayParams)
@@ -328,7 +323,7 @@ local function PumpkinSafeTP(targetPart)
 			break
 		end
 	end
-	
+
 	if chosenSide then
 		hrp.CFrame = CFrame.new(targetPos + chosenSide, targetPos)
 	else
@@ -425,13 +420,10 @@ function Combat.GetEquippedTool()
 	return nil
 end
 
--- Synchronized Auto Slap: Checks if any player is within hitbox/aura range and respects the same interval timing/cooldown
 function Combat.TapEquippedGlove()
 	local localCharacter = player.Character
 	local localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
 	if not localRoot then return false end
-
-	-- Check if any target is within range (using the active hitbox size or slap range)
 	local effectiveRange = ConfigData.Hitbox and (hrpsize or 5) * 1.5 or Combat.SlapAuraRange
 	local targetInRange = false
 	for _, targetPlayer in ipairs(Players:GetPlayers()) do
@@ -447,16 +439,13 @@ function Combat.TapEquippedGlove()
 			end
 		end
 	end
-
 	if not targetInRange then return false end
-
 	local tool = Combat.GetEquippedTool()
 	if tool then
 		pcall(function()
 			tool:Activate()
 		end)
 	end
-
 	local remote = Combat.GetSlapRemote()
 	if remote then
 		for _, targetPlayer in ipairs(Players:GetPlayers()) do
@@ -482,7 +471,6 @@ function Combat.StartAutoGloveTap()
 	Combat.AutoGloveTapThread = task.spawn(function()
 		while Combat.AutoGloveTapEnabled do
 			Combat.TapEquippedGlove()
-			-- Uses the exact same interval timing as Slap Aura (respecting Fast Slap Aura option)
 			local interval = ConfigData.FastSlapAura and 0.1 or Combat.SlapAuraInterval
 			task.wait(interval)
 		end
@@ -528,11 +516,11 @@ local function GetPlayerInfo(target)
 	end
 	if ConfigData.Power then
 		local power = targetChar:GetAttribute("Power")
-		if power == nil and targetChar:FindFirstChild("Power") then
-			power = targetChar.Power.Value
+		if power == nil and target:FindFirstChild("Power") then
+			power = target.Power.Value
 		end
-		if power == nil and targetChar:FindFirstChild("leaderstats") and targetChar.leaderstats:FindFirstChild("Power") then
-			power = targetChar.leaderstats.Power.Value
+		if power == nil and target:FindFirstChild("leaderstats") and target.leaderstats:FindFirstChild("Power") then
+			power = target.leaderstats.Power.Value
 		end
 		if power ~= nil then
 			table.insert(output, "Power: " .. tostring(power))
@@ -591,8 +579,8 @@ task.spawn(function()
 			local rubble = workspace:FindFirstChild("Rubbled Remains")
 			if rubble then
 				for _, obj in ipairs(rubble:GetDescendants()) do
-					if obj.Name == "Cube of Death" 
-						or obj.Name == "Death" 
+					if obj.Name == "Cube of Death"
+						or obj.Name == "Death"
 						or obj.Name == "■" then
 						pcall(function()
 							obj:Destroy()
@@ -607,8 +595,8 @@ end)
 
 local GroupId = 9950771
 local SBStaff = {
-	["Trial Staff"] = true, ["Junior Staff"] = true, ["Staff"] = true, ["Senior Staff"] = true, 
-	["Staff Supervisor"] = true, ["Artist"] = true, ["OVERSEER"] = true, ["BOBA"] = true, 
+	["Trial Staff"] = true, ["Junior Staff"] = true, ["Staff"] = true, ["Senior Staff"] = true,
+	["Staff Supervisor"] = true, ["Artist"] = true, ["OVERSEER"] = true, ["BOBA"] = true,
 	["VFX"] = true, ["Builder"] = true, ["Developer"] = true, ["Lead Developer"] = true, ["Owner"] = true
 }
 
@@ -1011,16 +999,16 @@ RunService.RenderStepped:Connect(function()
 		specFrame.Visible = false
 		return
 	end
-	
+
 	specFrame.Visible = true
 	local deadList = {}
 	local spectatingUs = {}
-	
+
 	for _, p in ipairs(Players:GetPlayers()) do
 		if p ~= player then
 			local char = p.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			
+
 			if not hum or hum.Health <= 0 then
 				table.insert(deadList, p.Name)
 				local cam = workspace.CurrentCamera
@@ -1030,21 +1018,21 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 	end
-	
+
 	local textResult = "<b>Dead / 0 Health:</b>\n"
 	if #deadList > 0 then
 		textResult = textResult .. table.concat(deadList, ", ") .. "\n\n"
 	else
 		textResult = textResult .. "None\n\n"
 	end
-	
+
 	textResult = textResult .. "<b>Spectating You:</b>\n"
 	if #spectatingUs > 0 then
 		textResult = textResult .. table.concat(spectatingUs, ", ")
 	else
 		textResult = textResult .. "None (or checking camera)"
 	end
-	
+
 	specList.Text = textResult
 end)
 
@@ -1068,16 +1056,16 @@ PlayerMods:Toggle({
 				local character = player.Character
 				local hrp = character and character:FindFirstChild("HumanoidRootPart")
 				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-				
+
 				if not character or character:GetAttribute("Ragdolled") or not hrp or not humanoid then return end
-				
+
 				local move = humanoid.MoveDirection
 				if move.Magnitude <= 0 then return end
-				
+
 				local velocity = hrp.AssemblyLinearVelocity
 				local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 				local speed = humanoid.WalkSpeed + (tonumber(_G.SpeedValue) or 0)
-				
+
 				if horizontal.Magnitude > speed then
 					horizontal = horizontal.Unit * speed
 					hrp.AssemblyLinearVelocity = Vector3.new(horizontal.X, velocity.Y, horizontal.Z)
@@ -1349,7 +1337,8 @@ PlayerMods:Toggle({
 		else
 			DisableUsernameHiding()
 		end
-	end})
+	end
+})
 
 local TargetPlayerName = nil
 local SelectedTPPlayerName = nil
@@ -1732,7 +1721,7 @@ Immunites:Toggle({
 					humanoidrootpart.Massless = false
 				end)
 				repeat task.wait() until game:GetService("Players").LocalPlayer.Character:GetAttribute("Ragdolled")
-				repeat task.wait() 
+				repeat task.wait()
 					game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.AssemblyAngularVelocity = Vector3.zero
 					game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
 				until not game:GetService("Players").LocalPlayer.Character:GetAttribute("Ragdolled")
@@ -1989,17 +1978,19 @@ local function StartFly(speed)
 		end
 		local camCFrame = Camera.CFrame
 		local moveVector = Vector3.zero
-		
+
 		if FlyKeys.W then moveVector += Vector3.new(0, 0, -1) end
 		if FlyKeys.S then moveVector += Vector3.new(0, 0, 1) end
 		if FlyKeys.A then moveVector += Vector3.new(-1, 0, 0) end
 		if FlyKeys.D then moveVector += Vector3.new(1, 0, 0) end
 		if FlyKeys.Q or MobileFlyDown then moveVector += Vector3.new(0, -1, 0) end
 		if FlyKeys.E or MobileFlyUp then moveVector += Vector3.new(0, 1, 0) end
+
 		local lookV = Vector3.new(camCFrame.LookVector.X, 0, camCFrame.LookVector.Z).Unit
 		local rightV = Vector3.new(camCFrame.RightVector.X, 0, camCFrame.RightVector.Z).Unit
 		local dir = (lookV * -moveVector.Z + rightV * moveVector.X + Vector3.new(0, moveVector.Y, 0))
 		if dir.Magnitude > 0 then dir = dir.Unit end
+
 		local hrp = character and character:FindFirstChild("HumanoidRootPart")
 		if hrp then
 			local targetVel = dir * FlySpeed
@@ -2108,7 +2099,7 @@ ObtainmentTab:Button({
 				end
 			end)
 			WindUI:Notify({Title = "Getting Chain...", Content = "Please wait...", Duration = 2, Icon = "triangle-exclamation"})
-			
+
 			local originOffice = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("OriginOffice")
 			if originOffice then
 				for _, v3 in pairs(originOffice:GetChildren()) do
@@ -2253,43 +2244,6 @@ Game:Toggle({
 	end
 })
 
-local GetItemsToggleRef
-GetItemsToggleRef = Game:Toggle({
-	Title = "Get Items",
-	Desc = "Automatically collects useful items across the map",
-	Icon = "bird",
-	Type = "Checkbox",
-	Value = ConfigData.GetItems,
-	Callback = function(Value)
-		ConfigData.GetItems = Value
-		SaveConfig()
-	end
-})
-
-Game:Dropdown({
-	Title = "Get Items Speed",
-	Desc = "⚠️ To bomb the bus, have these 2 features on: Auto Bomb Bus AND make sure Slow is selected for Get Items Speed! 🚍 💣",
-	Values = {"Slow", "Fast"},
-	Value = ConfigData.GetItemsSpeed,
-	Callback = function(Selected)
-		ConfigData.GetItemsSpeed = Selected
-		SaveConfig()
-	end
-})
-
-local AutoBombBusToggleRef
-AutoBombBusToggleRef = Game:Toggle({
-	Title = "Auto Bomb Bus",
-	Desc = "Automatically activates bomb after exiting bus",
-	Icon = "bird",
-	Type = "Checkbox",
-	Value = ConfigData.AutoBombBus,
-	Callback = function(Value)
-		ConfigData.AutoBombBus = Value
-		SaveConfig()
-	end
-})
-
 Game:Toggle({
 	Title = "Auto Use Items",
 	Desc = "Automatically consumes status and health items",
@@ -2301,163 +2255,6 @@ Game:Toggle({
 		SaveConfig()
 	end
 })
-
-task.spawn(function()
-	while true do
-		if ConfigData.AutoBombBus then
-			local head = character and character:FindFirstChild("Head")
-			if head and head.Transparency == 1 then
-				task.wait(10.3)
-				local bomb = character:FindFirstChild("Bomb") or player.Backpack:FindFirstChild("Bomb")
-				if bomb then
-					bomb.Parent = character
-					pcall(function()
-						bomb:Activate()
-					end)
-				end
-				
-				ConfigData.AutoBombBus = false
-				SaveConfig()
-				pcall(function()
-					if AutoBombBusToggleRef and AutoBombBusToggleRef.Set then
-						AutoBombBusToggleRef:Set(false)
-					end
-				end)
-			end
-		end
-		task.wait(0.05)
-	end
-end)
-
-local function GetCountdownObject()
-	local countdown = player.PlayerGui:FindFirstChild("Countdown")
-	local container = countdown and countdown:FindFirstChild("Countdown")
-	return container and container:FindFirstChild("TimeLeft")
-end
-
-local function GetCountdown()
-	local obj = GetCountdownObject()
-	if not obj then return nil end
-	return tonumber(obj.Text)
-end
-
-local CountdownAllowed = function()
-	local value = GetCountdown()
-	return value ~= nil and value >= 1 and value <= 3
-end
-
-local AllowedTools = {
-	["Bomb"] = true,
-	["Potion of Strength"] = true,
-	["Bull's essence"] = true,
-	["Boba"] = true,
-	["Speed Potion"] = true,
-	["Frog Potion"] = true
-}
-
-local function GetOrderedItems(itemsFolder)
-	local bomb = nil
-	local strengthList, bullList, bobaList, speedList, frogList = {}, {}, {}, {}, {}
-	for _, obj in ipairs(itemsFolder:GetChildren()) do
-		if obj:IsA("Tool") and AllowedTools[obj.Name] then
-			local handle = obj:FindFirstChild("Handle")
-			if handle then
-				if obj.Name == "Bomb" and not BombTeleportedThisRound and not bomb then
-					bomb = obj
-				elseif obj.Name == "Potion of Strength" then
-					table.insert(strengthList, obj)
-				elseif obj.Name == "Bull's essence" then
-					table.insert(bullList, obj)
-				elseif obj.Name == "Boba" then
-					table.insert(bobaList, obj)
-				elseif obj.Name == "Speed Potion" then
-					table.insert(speedList, obj)
-				elseif obj.Name == "Frog Potion" then
-					table.insert(frogList, obj)
-				end
-			end
-		end
-	end
-	return {
-		{bomb},
-		strengthList,
-		bullList,
-		bobaList,
-		speedList,
-		frogList
-	}
-end
-
-local CollectionCycle = 0
-local BombTeleportedThisRound = false
-
-task.spawn(function()
-	local itemRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Item", 10)
-	while true do
-		task.wait(0.1)
-		if ConfigData.GetItems and CountdownAllowed() and itemRemote then
-			local char = player.Character
-			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-			local itemsFolder = workspace:FindFirstChild("Items")
-			if hrp and itemsFolder then
-				local amount = (ConfigData.GetItemsSpeed == "Fast") and (CollectionCycle == 0 and 5 or 8) or (CollectionCycle == 0 and 2 or 4)
-				local order = GetOrderedItems(itemsFolder)
-				local picked = 0
-				for _, group in ipairs(order) do
-					for _, tool in ipairs(group) do
-						if picked >= amount or not ConfigData.GetItems then break end
-						if tool and tool.Parent then
-							local handle = tool:FindFirstChild("Handle")
-							if handle and handle:IsA("BasePart") then
-								hrp.CFrame = CFrame.new(handle.Position + Vector3.new(2, 0, 0), handle.Position)
-								task.wait(ConfigData.GetItemsSpeed == "Fast" and 0.2 or 0.4)
-								
-								local id = handle:GetAttribute("ItemId") or tool:GetAttribute("ItemId")
-								if id then
-									pcall(function()
-										itemRemote:FireServer(id)
-									end)
-									picked += 1
-								end
-								task.wait(ConfigData.GetItemsSpeed == "Fast" and 0.2 or 0.4)
-							end
-						end
-					end
-					if picked >= amount then break end
-				end
-				if picked > 0 then
-					CollectionCycle += 1
-					task.wait(ConfigData.GetItemsSpeed == "Fast" and 5 or 8)
-				end
-				
-				ConfigData.GetItems = false
-				SaveConfig()
-				pcall(function()
-					if GetItemsToggleRef and GetItemsToggleRef.Set then
-						GetItemsToggleRef:Set(false)
-					end
-				end)
-			end
-		end
-	end
-end)
-
-task.spawn(function()
-	local wasHigh = false
-	while true do
-		local val = GetCountdown()
-		if val and val > 3 then
-			if not wasHigh then
-				CollectionCycle = 0
-				BombTeleportedThisRound = false
-			end
-			wasHigh = true
-		else
-			wasHigh = false
-		end
-		task.wait(0.5)
-	end
-end)
 
 local itemEspTable = {}
 local playerEspTable = {}
@@ -2604,8 +2401,7 @@ end)
 task.spawn(function()
 	local itemRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Item", 5)
 	while true do
-		local waitTime = ConfigData.SlowGetItems and 2.5 or 1
-		task.wait(waitTime)
+		task.wait(1)
 		if ConfigData.AutoCollect and itemRemote then
 			pcall(function()
 				local char = player.Character
@@ -2620,7 +2416,7 @@ task.spawn(function()
 								local targetPart = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
 								if targetPart and targetPart:IsA("BasePart") then
 									hrp.CFrame = targetPart.CFrame + Vector3.new(0, 3, 0)
-									task.wait(ConfigData.SlowGetItems and 0.6 or 0.3)
+									task.wait(0.3)
 									local id = targetPart:GetAttribute("ItemId") or (targetPart.Parent and targetPart.Parent:GetAttribute("ItemId"))
 									if id then
 										pcall(function() itemRemote:FireServer(id) end)
